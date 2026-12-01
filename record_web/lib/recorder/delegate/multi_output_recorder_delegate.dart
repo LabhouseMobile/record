@@ -200,7 +200,8 @@ class MultiOutputRecorderDelegate extends RecorderDelegate {
 
     // The stored recording outlives the stop: the returned blobs live only in this page's memory, so it is the
     // only copy that survives a reload until the caller has the audio somewhere safe and calls deleteRecording.
-    _pendingWrites.clear();
+    // Wait for the last chunk writes (already drained when the WAV was built) so that copy is complete.
+    await _drainPendingWrites();
     _currentRecordingId = null;
 
     final result = MultiOutputResult(

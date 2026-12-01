@@ -118,6 +118,24 @@ void main() {
     });
   });
 
+  group('storedRecordings', () {
+    test('lists the recordings with metadata, not orphan chunks', () async {
+      await saveRecording('first');
+      await saveRecording('second');
+      await saveRecording('orphan', withMetadata: false);
+
+      expect(await plugin.storedRecordings(), unorderedEquals(['first', 'second']));
+    });
+
+    test('leaves out a deleted recording', () async {
+      await saveRecording('recording');
+
+      await plugin.deleteRecording('recording');
+
+      expect(await plugin.storedRecordings(), isEmpty);
+    });
+  });
+
   group('create', () {
     test('sweeps orphan chunks on the first call and keeps recoverable recordings', () async {
       await saveRecording('orphan', withMetadata: false);

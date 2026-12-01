@@ -46,6 +46,14 @@ class MetadataStorageService {
     return null;
   }
 
+  /// The id of every recording with metadata.
+  Future<List<String>> getRecordingIds() async {
+    final transaction = await _getTransaction(idbModeReadOnly);
+    final keys = await transaction.objectStore(kMetadataStoreName).getAllKeys();
+    await transaction.completed;
+    return keys.map((key) => key.toString()).toList();
+  }
+
   Future<void> deleteMetadata(String recordingId) async {
     final transaction = await _getTransaction(idbModeReadWrite);
     final store = transaction.objectStore(kMetadataStoreName);

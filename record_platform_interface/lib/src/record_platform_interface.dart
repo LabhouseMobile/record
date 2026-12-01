@@ -126,6 +126,12 @@ abstract class RecordMethodChannelPlatformInterface {
   /// On other platforms, throws [UnimplementedError] as this is web-specific functionality.
   Future<bool> hasRecording(String path);
 
+  /// The paths of every stored recording that [recoverRecording] can rebuild (Web only).
+  ///
+  /// Lets the app delete the ones it no longer tracks.
+  /// On other platforms, throws [UnimplementedError] as this is web-specific functionality.
+  Future<List<String>> storedRecordings();
+
   /// Deletes a recording from persistent storage (Web only).
   ///
   /// A stopped recording stays stored until this is called, so call it once the audio is no longer needed

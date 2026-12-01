@@ -292,6 +292,13 @@ class AudioRecorder {
     return _platform.hasRecording(path);
   }
 
+  /// The paths of every stored recording that [recoverRecording] can rebuild (Web only).
+  ///
+  /// On other platforms, throws [UnimplementedError].
+  Future<List<String>> storedRecordings() {
+    return _platform.storedRecordings();
+  }
+
   /// Deletes a recording from persistent storage (Web only).
   ///
   /// A stopped recording stays stored until this is called, so call it once the
