@@ -457,6 +457,22 @@ class RecordLinux extends RecordPlatform {
   }
 
   @override
+  Future<List<String>> storedRecordings() {
+    throw UnimplementedError(
+      'storedRecordings() is only available on Web platform. '
+      'On mobile platforms, recordings are stored in the filesystem.',
+    );
+  }
+
+  @override
+  Future<bool> hasRecording(String path) {
+    throw UnimplementedError(
+      'hasRecording() is only available on Web platform. '
+      'On mobile platforms, recordings are stored in the filesystem.',
+    );
+  }
+
+  @override
   Future<void> deleteRecording(String path) {
     throw UnimplementedError(
       'deleteRecording() is only available on Web platform. '

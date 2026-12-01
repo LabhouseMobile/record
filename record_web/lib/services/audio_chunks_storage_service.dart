@@ -44,6 +44,15 @@ class AudioChunksStorageService {
     return sortedKeys.map((i) => chunks[i]).whereType<Uint8List>().toList();
   }
 
+  /// Whether [recordingId] has at least one stored chunk. Reads one key, not the audio.
+  Future<bool> hasChunks(String recordingId) async {
+    final transaction = await _getTransaction(idbModeReadOnly);
+    final store = transaction.objectStore(kChunksStoreName);
+    final keys = await store.getAllKeys(_keyRangeOf(recordingId), 1);
+    await transaction.completed;
+    return keys.isNotEmpty;
+  }
+
   Future<Map<int, Uint8List>> _getChunksFrom(ObjectStore store, String recordingId) async {
     final chunks = <int, Uint8List>{};
     var range = _keyRangeOf(recordingId);

@@ -224,10 +224,21 @@ class RecordPluginWebWrapper extends RecordPlatform {
     }
   }
 
-  /// Deletes a pending recording by path
+  /// Whether [path] has a stored recording that [recoverRecording] can rebuild, without reading its audio back.
+  @override
+  Future<bool> hasRecording(String path) async {
+    if (await _metadataService.getMetadata(path) == null) return false;
+    return _chunksService.hasChunks(path);
+  }
+
+  /// The paths of every stored recording that [recoverRecording] can rebuild, without reading their audio.
+  @override
+  Future<List<String>> storedRecordings() => _metadataService.getRecordingIds();
+
+  /// Deletes a stored recording by path.
   ///
-  /// Use this to clean up stored chunks after successful recovery
-  /// or if the user chooses to discard the pending recording.
+  /// A stopped recording stays stored until this is called: call it once the audio is no longer needed (e.g. the
+  /// server has it) or the user discards the recording.
   @override
   Future<void> deleteRecording(String path) async {
     // Metadata first: chunks left without it if this is interrupted are deleted by the orphan sweep.
