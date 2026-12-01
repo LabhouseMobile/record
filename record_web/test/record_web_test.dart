@@ -83,6 +83,41 @@ void main() {
     });
   });
 
+  group('hasRecording', () {
+    test('is true for a stored recording', () async {
+      await saveRecording('recording');
+
+      expect(await plugin.hasRecording('recording'), isTrue);
+    });
+
+    test('is false for chunks without metadata', () async {
+      await saveRecording('orphan', withMetadata: false);
+
+      expect(await plugin.hasRecording('orphan'), isFalse);
+    });
+
+    test('is false for metadata without chunks', () async {
+      await metadataService.saveMetadata(recordingId: 'empty', sampleRate: 16000, numChannels: 1);
+
+      expect(await plugin.hasRecording('empty'), isFalse);
+    });
+
+    test('is false once the recording is deleted', () async {
+      await saveRecording('recording');
+
+      await plugin.deleteRecording('recording');
+
+      expect(await plugin.hasRecording('recording'), isFalse);
+    });
+
+    test('ignores a recording whose id extends this one with an underscore', () async {
+      await saveRecording('a_b');
+      await metadataService.saveMetadata(recordingId: 'a', sampleRate: 16000, numChannels: 1);
+
+      expect(await plugin.hasRecording('a'), isFalse);
+    });
+  });
+
   group('create', () {
     test('sweeps orphan chunks on the first call and keeps recoverable recordings', () async {
       await saveRecording('orphan', withMetadata: false);

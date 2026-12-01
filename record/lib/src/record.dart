@@ -284,10 +284,19 @@ class AudioRecorder {
     return _platform.recoverRecording(path);
   }
 
+  /// Whether a recording is stored for [path] that [recoverRecording] can rebuild (Web only).
+  ///
+  /// Cheaper than [recoverRecording]: it does not read the audio back.
+  /// On other platforms, throws [UnimplementedError].
+  Future<bool> hasRecording(String path) {
+    return _platform.hasRecording(path);
+  }
+
   /// Deletes a recording from persistent storage (Web only).
   ///
-  /// Use this to clean up stored chunks after successful recovery
-  /// or if the user chooses to discard the pending recording.
+  /// A stopped recording stays stored until this is called, so call it once the
+  /// audio is no longer needed (e.g. after it was uploaded) or the user discards
+  /// the recording. [cancel] deletes it already.
   ///
   /// On other platforms, throws [UnimplementedError] as this is web-specific functionality.
   Future<void> deleteRecording(String path) {

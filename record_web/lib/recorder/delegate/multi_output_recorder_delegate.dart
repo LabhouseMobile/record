@@ -17,7 +17,8 @@ import 'package:web/web.dart' as web;
 
 /// Web delegate that supports dual-output recording:
 /// - Streams PCM S16LE frames to Dart
-/// - Persists PCM chunks to IndexedDB (for crash recovery, and as the WAV source when MediaRecorder produced nothing)
+/// - Persists PCM chunks to IndexedDB (for crash recovery, and as the WAV source when MediaRecorder produced nothing).
+///   They are kept after [stopDual] until the caller deletes them with `deleteRecording`, and deleted on [cancel].
 /// - Writes AAC/Opus using MediaRecorder
 class MultiOutputRecorderDelegate extends RecorderDelegate {
   final OnStateChanged onStateChanged;
@@ -197,11 +198,10 @@ class MultiOutputRecorderDelegate extends RecorderDelegate {
 
     _compressedChunks = [];
 
-    final currentRecordingId = _currentRecordingId;
-    if (currentRecordingId != null) {
-      await _forgetStoredRecording(currentRecordingId);
-      _currentRecordingId = null;
-    }
+    // The stored recording outlives the stop: the returned blobs live only in this page's memory, so it is the
+    // only copy that survives a reload until the caller has the audio somewhere safe and calls deleteRecording.
+    _pendingWrites.clear();
+    _currentRecordingId = null;
 
     final result = MultiOutputResult(
       m4aPath: null, // Don't return paths on web
@@ -215,7 +215,7 @@ class MultiOutputRecorderDelegate extends RecorderDelegate {
     return result;
   }
 
-  /// Makes [recordingId] unrecoverable right away by deleting its metadata, then deletes its chunks in the
+  /// Used by [cancel]. Makes [recordingId] unrecoverable right away by deleting its metadata, then deletes its chunks in the
   /// background: that delete grows with the recording length (~2.5 s per hour). It needn't wait for in-flight
   /// chunk writes: they created their transactions first, and IndexedDB runs overlapping transactions in creation
   /// order. Chunks left behind by a tab closed meanwhile are deleted by the orphan sweep.

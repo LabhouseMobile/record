@@ -224,6 +224,13 @@ class RecordPluginWebWrapper extends RecordPlatform {
     }
   }
 
+  /// Whether [path] has a stored recording that [recoverRecording] can rebuild, without reading its audio back.
+  @override
+  Future<bool> hasRecording(String path) async {
+    if (await _metadataService.getMetadata(path) == null) return false;
+    return _chunksService.hasChunks(path);
+  }
+
   /// Deletes a pending recording by path
   ///
   /// Use this to clean up stored chunks after successful recovery
