@@ -85,6 +85,7 @@ extension AudioRecordingDelegate {
             self.attemptResume(retryCount: 0, maxRetries: 3)
           }
         } else {
+          reportSelfStop(code: "interruption_ended_without_resume", error: nil)
           stop { path in }
         }
       }
@@ -106,6 +107,7 @@ extension AudioRecordingDelegate {
         }
       } else {
         NSLog("[Record] Unable to resume after \(maxRetries) attempts: \(error.localizedDescription)")
+        reportSelfStop(code: "interruption_resume_failed", error: error)
         stop { path in }
       }
     }

@@ -20,6 +20,12 @@ public protocol AudioRecordingDelegate {
   func pause()
   func resume() throws
   func dispose()
+  /// Reports why the recorder is about to stop on its own (not asked by Dart).
+  func reportSelfStop(code: String, error: Error?)
+}
+
+public extension AudioRecordingDelegate {
+  func reportSelfStop(code: String, error: Error?) {}
 }
 
 public protocol AudioRecordingFileDelegate: AudioRecordingDelegate {

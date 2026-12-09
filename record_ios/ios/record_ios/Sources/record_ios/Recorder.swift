@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import Flutter
 
 class Recorder {
   private var m_maxAmplitude: Float = -160.0
@@ -84,7 +85,8 @@ class Recorder {
       wavWriter: WavFileOutputWriter(outputPath: basePath + ".wav"),
       manageAudioSession: manageAudioSession,
       onPause: {() -> () in self.updateState(RecordState.pause)},
-      onStop: {() -> () in self.updateState(RecordState.stop)}
+      onStop: {() -> () in self.updateState(RecordState.stop)},
+      onSelfStop: {(code, error) -> () in self.sendSelfStopError(code: code, error: error)}
     )
 
     try delegate.start(config: config, recordEventHandler: m_recordEventHandler)
@@ -178,6 +180,41 @@ class Recorder {
   func setAudioSessionCategory(_ category: AVAudioSession.Category, options: AVAudioSession.CategoryOptions) throws {
     let audioSession = AVAudioSession.sharedInstance()
     try audioSession.setCategory(category, options: options)
+  }
+
+  /// Sends why the recorder stops on its own as an error on the state stream.
+  /// It is queued before the stop state, so Dart receives it first.
+  private func sendSelfStopError(code: String, error: Error?) {
+    guard let eventSink = m_stateEventHandler.eventSink else {
+      return
+    }
+    let flutterError = FlutterError(
+      code: code,
+      message: error.map(Recorder.errorMessage),
+      details: error.map(Recorder.errorDetails)
+    )
+    DispatchQueue.main.async {
+      eventSink(flutterError)
+    }
+  }
+
+  private static func errorMessage(_ error: Error) -> String {
+    if case let .error(message, details) = error as? RecorderError {
+      return details.map { "\(message): \($0)" } ?? message
+    }
+    return error.localizedDescription
+  }
+
+  /// "<domain> <code>", plus the four-character code AVFoundation uses (e.g. '!pri').
+  private static func errorDetails(_ error: Error) -> String {
+    let nsError = error as NSError
+    var details = "\(nsError.domain) \(nsError.code)"
+    let code = UInt32(truncatingIfNeeded: nsError.code)
+    let bytes = [24, 16, 8, 0].map { UInt8((code >> $0) & 0xFF) }
+    if bytes.allSatisfy({ $0 >= 0x20 && $0 < 0x7F }) {
+      details += " '\(String(decoding: bytes, as: UTF8.self))'"
+    }
+    return details
   }
 
   private func updateState(_ state: RecordState) {

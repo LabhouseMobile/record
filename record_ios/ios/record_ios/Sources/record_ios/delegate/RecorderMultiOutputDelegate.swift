@@ -14,6 +14,7 @@ class RecorderMultiOutputDelegate: NSObject, AudioRecordingStreamDelegate {
   private var recordEventHandler: RecordStreamHandler?
   private var onPause: () -> ()
   private var onStop: () -> ()
+  private var onSelfStop: (String, Error?) -> ()
   private let manageAudioSession: Bool
   private var isResuming = false
   private var isInterrupted = false
@@ -28,7 +29,8 @@ class RecorderMultiOutputDelegate: NSObject, AudioRecordingStreamDelegate {
     wavWriter: WavFileOutputWriter,
     manageAudioSession: Bool,
     onPause: @escaping () -> (),
-    onStop: @escaping () -> ()
+    onStop: @escaping () -> (),
+    onSelfStop: @escaping (String, Error?) -> ()
   ) {
     self.m4aWriter = m4aWriter
     self.wavWriter = wavWriter
@@ -36,6 +38,11 @@ class RecorderMultiOutputDelegate: NSObject, AudioRecordingStreamDelegate {
     self.manageAudioSession = manageAudioSession
     self.onPause = onPause
     self.onStop = onStop
+    self.onSelfStop = onSelfStop
+  }
+
+  func reportSelfStop(code: String, error: Error?) {
+    onSelfStop(code, error)
   }
   
   func start(config: RecordConfig, recordEventHandler: RecordStreamHandler) throws {
@@ -394,6 +401,7 @@ class RecorderMultiOutputDelegate: NSObject, AudioRecordingStreamDelegate {
       } else {
         NSLog("[Record] Unable to restart after \(maxRetries) attempts: \(error.localizedDescription)")
         isRestartPending = false
+        reportSelfStop(code: "config_change_restart_failed", error: error)
         stop { _ in }
       }
     }
@@ -416,6 +424,7 @@ class RecorderMultiOutputDelegate: NSObject, AudioRecordingStreamDelegate {
     NSLog("[Record] Media services were reset, restarting recording...")
     
     // Media services reset requires full restart
+    reportSelfStop(code: "media_services_reset", error: nil)
     stop { path in }
   }
 }
